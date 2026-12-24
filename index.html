@@ -25,6 +25,11 @@ p{margin:0 0 14px;max-width:60ch}
 .paper img{max-height:104px;max-width:100%;object-fit:contain}
 .paper button,.paper .btn{color:#2a0d18;border-color:#8ea9c2}
 .paper .go{background:#6b1230;color:#fff}
+.inks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}.inks span{font-weight:600;flex:0 0 100%}
+.paper .inks button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #8ea9c2}
+.paper .inks button[aria-checked=true]{box-shadow:0 0 0 3px #6b1230}
+.inks .orig{background:conic-gradient(#111 0 25%,#1f3fb4 0 50%,#b3122e 0 75%,#1d6b3a 0)}
+#sigOut{margin-top:10px}
 .tag{position:absolute;right:-10px;top:22px;background:var(--flag);color:#2a0d18;font-weight:700;padding:8px 14px 8px 26px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .small{font-size:14px}
@@ -72,7 +77,9 @@ input[type=text]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border
  <div class="paper"><i style="width:55%"></i><i></i><i style="width:92%"></i><i style="width:70%"></i>
  <div id="mine"><span class="small">Your signature goes here</span></div><span class="tag" id="tag">Add yours</span>
  <div class="row"><label><input type="file" id="sigfile" accept="image/*"><span class="btn go">Use a picture</span></label><button id="draw">Draw it</button><button id="forget" hidden>Remove</button></div>
- <p class="small" style="margin:12px 0 0">A photo on white paper works too: the background is removed. It is remembered in this browser.</p></div>
+ <div class="inks" id="inks" role="radiogroup" aria-label="Ink colour"><span>Ink colour</span></div>
+ <div class="row" id="sigOut" hidden><button id="sigShare" hidden>Send to another device</button><button id="sigSave">Save as PNG</button></div>
+ <p class="small" style="margin:12px 0 0">A photo on white paper works too: the background is removed. It is remembered in this browser. To use it on another device, send the PNG there and open it with <b>Use a picture</b>.</p></div>
 </section>
 <header hidden id="head"><div id="flags"></div><button id="more" aria-haspopup="dialog">☰ Menu</button></header>
 <div id="stage" hidden><main id="view"><div id="pages"></div></main><div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button></div></div>
@@ -181,14 +188,27 @@ function clean(img){
  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let z=0;z<w;z++)if(a[(y*w+z)*4+3]>60){if(z<x0)x0=z;if(z>x1)x1=z;if(y<y0)y0=y;if(y>y1)y1=y}
  if(x1<0)return null;x.putImageData(im,0,0);const o=mk(x1-x0+9,y1-y0+9);o.getContext('2d').drawImage(c,4-x0,4-y0);return{src:o.toDataURL('image/png'),ar:o.width/o.height};
 }
-function setSig(s){sig=s;const ok=store.set('sf-sig',s?JSON.stringify(s):null);if(s&&!ok)say('Signature ready, but this browser would not remember it for next time.');paintSig()}
+// ink colour: 'orig' keeps the picture's own colours
+const INKS=[['orig','Original colours'],['#111111','Black'],['#1f3fb4','Blue'],['#14205a','Dark blue'],['#b3122e','Red'],['#1d6b3a','Green']];
+let ink=INKS.some(k=>k[0]===store.get('sf-ink'))?store.get('sf-ink'):'orig';
+const inkCol=()=>ink==='orig'?'#14205a':ink,tc={};
+async function tint(base){if(ink==='orig')return base;const k=ink+base;if(tc[k])return tc[k];const i=await loadImg(base),c=mk(i.naturalWidth,i.naturalHeight),x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle=ink;x.fillRect(0,0,c.width,c.height);return tc[k]=c.toDataURL('image/png')}
+async function setSig(s){if(s){s={base:s.base||s.src,ar:s.ar};s.src=await tint(s.base)}sig=s;const ok=store.set('sf-sig',s?JSON.stringify({base:s.base,ar:s.ar}):null);if(s&&!ok)say('Signature ready, but this browser would not remember it for next time.');paintSig()}
+async function setInk(c){ink=c;store.set('sf-ink',c);if(sig)sig.src=await tint(sig.base);
+ for(const d of D)for(const s of d.st){if(s.kind==='sig'&&s.b)s.src=await tint(s.b);else if(s.t)s.src=textStamp(s.t).src}
+ paintSig();if(cur>=0){stamps();flags()}}
+{const w=$('inks');for(const[c,n]of INKS){const b=document.createElement('button');b.setAttribute('role','radio');b.setAttribute('aria-label',n);b.title=n;if(c==='orig')b.className='orig';else b.style.background=c;b.onclick=()=>setInk(c);w.append(b)}}
+const sigFile=()=>{const a=atob(sig.src.split(',')[1]),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return new File([u],'my-signature.png',{type:'image/png'})};
+$('sigShare').hidden=!navigator.canShare;
+$('sigShare').onclick=async()=>{if(!sig)return;const f=sigFile();if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'My signature'})}catch(e){if(e?.name!=='AbortError')say('Sending did not work here. Use Save as PNG instead.')}}else give(f.name,f,'image/png')};
+$('sigSave').onclick=()=>{if(sig){const f=sigFile();give(f.name,f,'image/png')}};
 function paintSig(){
  const m=$('mine');m.textContent='';if(sig){const i=new Image;i.src=sig.src;i.alt='Your signature';m.append(i)}else m.textContent='Your signature goes here';
- $('tag').textContent=sig?'Ready':'Add yours';$('forget').hidden=!sig;
+ $('tag').textContent=sig?'Ready':'Add yours';$('forget').hidden=$('sigOut').hidden=!sig;for(const[k,b]of $('inks').querySelectorAll('button').entries())b.setAttribute('aria-checked',INKS[k][0]===ink);
  const p=$('pSig');p.textContent='';if(sig){const i=new Image;i.src=sig.src;i.alt='Signature';p.append(i)}else p.textContent='Add signature';
 }
-try{const s=JSON.parse(store.get('sf-sig'));if(s?.src?.startsWith('data:image/png')&&s.ar>0)sig=s}catch{}
-$('sigfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);try{const s=clean(await loadImg(u));s?setSig(s):say('No signature found in that picture. Try a darker pen or better light.')}catch{say('That picture could not be opened. Use a PNG or JPG.')}URL.revokeObjectURL(u);if(D.length&&sig)show()};
+try{const s=JSON.parse(store.get('sf-sig')),b=s?.base||s?.src;if(b?.startsWith('data:image/png')&&s.ar>0){sig={base:b,ar:s.ar,src:b};tint(b).then(u=>{if(sig?.base===b){sig.src=u;paintSig()}})}}catch{}
+$('sigfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);try{const s=clean(await loadImg(u));s?await setSig(s):say('No signature found in that picture. Try a darker pen or better light.')}catch{say('That picture could not be opened. Use a PNG or JPG.')}URL.revokeObjectURL(u);if(D.length&&sig)show()};
 $('forget').onclick=()=>setSig(null);
 {const c=$('pad'),x=c.getContext('2d');let p=null,ink=false;x.lineCap=x.lineJoin='round';x.strokeStyle='#14205a';
  const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]},clr=()=>{x.clearRect(0,0,c.width,c.height);ink=false};
@@ -196,10 +216,10 @@ $('forget').onclick=()=>setSig(null);
  c.onpointermove=e=>{if(!p)return;for(const v of e.getCoalescedEvents?.()||[e]){const a=at(v),[o,m]=p,n=[(o[0]+a[0])/2,(o[1]+a[1])/2];x.lineWidth=11;x.beginPath();x.moveTo(...m);x.quadraticCurveTo(...o,...n);x.stroke();p=[a,n];ink=true}};
  c.onpointerup=c.onpointercancel=()=>p=null;
  $('draw').onclick=()=>{clr();$('dDraw').showModal()};$('padClr').onclick=clr;$('padNo').onclick=()=>$('dDraw').close();
- $('padOk').onclick=()=>{if(!ink)return;const s=clean(c);if(s)setSig(s);$('dDraw').close();if(D.length)show()}}
+ $('padOk').onclick=async()=>{if(!ink)return;const s=clean(c);$('dDraw').close();if(s)await setSig(s);if(D.length)show()}}
 
 // text and date become small pictures, so any alphabet works
-function textStamp(t){const f='600 64px "Hanken Grotesk",system-ui,sans-serif';let c=mk(1,1),x=c.getContext('2d');x.font=f;c=mk(Math.ceil(x.measureText(t).width)+16,88);x=c.getContext('2d');x.font=f;x.fillStyle='#14205a';x.textBaseline='middle';x.textAlign='center';x.fillText(t,c.width/2,46);return{src:c.toDataURL('image/png'),ar:c.width/c.height}}
+function textStamp(t){const f='600 64px "Hanken Grotesk",system-ui,sans-serif';let c=mk(1,1),x=c.getContext('2d');x.font=f;c=mk(Math.ceil(x.measureText(t).width)+16,88);x=c.getContext('2d');x.font=f;x.fillStyle=inkCol();x.textBaseline='middle';x.textAlign='center';x.fillText(t,c.width/2,46);return{src:c.toDataURL('image/png'),ar:c.width/c.height,t}}
 const today=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()};
 
 const RX=/signature|signed by|sign here|توقيع|عيقوت|підпис|подпись/i;
@@ -234,7 +254,7 @@ async function paint(e,my){const g=D[cur].pg[e.dataset.i],s=Math.min(e.clientWid
 const needSig=()=>{if(sig)return true;show(true);say('Add your signature first.');return false};
 function drop(i,x,y){const g=D[cur].pg[i];let s,w;if(mode==='sig'){if(!needSig())return;s=sig;w=sigPt/g.vp.width}else{s=textStamp(mode==='date'?today():text);w=17*s.ar/g.vp.width}
  const h=w*g.vp.width/s.ar/g.vp.height;put(i,s,mode,x-w/2,y-h*.75,w)}
-function put(p,s,kind,x,y,w){const g=D[cur].pg[p],st={id:uid++,p,kind,src:s.src,ar:s.ar,x,y,w:Math.min(w,1)};fit(st,g);D[cur].st.push(st);sel=st.id;stamps();flags()}
+function put(p,s,kind,x,y,w){const g=D[cur].pg[p],st={id:uid++,p,kind,src:s.src,ar:s.ar,b:s.base,t:s.t,x,y,w:Math.min(w,1)};fit(st,g);D[cur].st.push(st);sel=st.id;stamps();flags()}
 const H=(s,g)=>s.w*g.vp.width/s.ar/g.vp.height;
 function fit(s,g){s.x=Math.max(0,Math.min(1-s.w,s.x));s.y=Math.max(0,Math.min(1-H(s,g),s.y))}
 function stamps(){document.querySelectorAll('.stamp').forEach(e=>e.remove());const d=D[cur];for(const s of d.st){const g=d.pg[s.p],e=document.createElement('div'),pos=()=>{e.style.cssText=`left:${s.x*100}%;top:${s.y*100}%;width:${s.w*100}%;aspect-ratio:${s.ar}`};
@@ -300,7 +320,7 @@ if(document.querySelector('link[rel=manifest]')&&'serviceWorker'in navigator){
  let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});addEventListener('appinstalled',()=>$('inst').hidden=true);
  $('inst').onclick=async()=>{ask?.prompt();await ask?.userChoice;$('inst').hidden=true};
  navigator.serviceWorker.register('sw.js').catch(()=>{});
- if(new URLSearchParams(location.search).has('shared')){history.replaceState(null,'','./');(async()=>{const c=await caches.open('sf-shared'),F=[];for(const k of await c.keys()){const q=await c.match(k);F.push(new File([await q.blob()],decodeURIComponent(q.headers.get('x-name')),{type:'application/pdf'}));await c.delete(k)}if(F.length)addFiles(F)})().catch(()=>say('The shared file could not be opened. Use Open PDFs.'))}
+ if(new URLSearchParams(location.search).has('shared')){history.replaceState(null,'','./');(async()=>{const c=await caches.open('sf-shared'),F=[];for(const k of await c.keys()){const q=await c.match(k),bl=await q.blob(),n=decodeURIComponent(q.headers.get('x-name'));await c.delete(k);if(bl.type.startsWith('image/')){const u=URL.createObjectURL(bl);try{const s=clean(await loadImg(u));if(s){await setSig(s);show(true);say('Signature added from the picture you sent.')}else say('No signature found in that picture.')}finally{URL.revokeObjectURL(u)}}else F.push(new File([bl],n,{type:'application/pdf'}))}if(F.length)addFiles(F)})().catch(()=>say('The shared file could not be opened. Use Open PDFs or Use a picture.'))}
  window.launchQueue?.setConsumer(async p=>{if(p.files?.length)addFiles(await Promise.all(p.files.map(f=>f.getFile())))});
 }
 }</script>
