@@ -57,7 +57,7 @@ button,.btn,.page,.hint{touch-action:manipulation;-webkit-tap-highlight-color:tr
 .stamp img{width:100%;height:100%;display:block;pointer-events:none}
 .stamp.sel{outline:2px dashed #6b1230;outline-offset:3px}
 .stamp{-webkit-touch-callout:none}.stamp b{display:none;position:absolute;width:44px;height:44px;border-radius:50%;background:#6b1230;color:#fff;align-items:center;justify-content:center;touch-action:none;font-size:18px;line-height:1}
-.stamp.sel b{display:flex}.stamp .x{left:-24px;top:-24px;cursor:pointer}.stamp .r{right:-24px;bottom:-24px;cursor:nwse-resize}
+.stamp.sel b{display:flex}.stamp .a{width:auto;height:40px;border-radius:20px;padding:0 14px;left:50%;bottom:-50px;transform:translateX(-50%);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #0004}.stamp .x{left:-50px;top:50%;margin-top:-22px;cursor:pointer}.stamp .r{right:-50px;top:50%;margin-top:-22px;cursor:ew-resize}
 footer{background:var(--sheet);padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 footer .pick{background:#fff;color:#2a0d18}footer .pick[aria-pressed=true]{border:3px solid var(--wine);background:var(--flag)}
 .pick img{height:28px;max-width:90px;object-fit:contain}
@@ -254,25 +254,29 @@ async function paint(e,my){const g=D[cur].pg[e.dataset.i],s=Math.min(e.clientWid
 const needSig=()=>{if(sig)return true;show(true);say('Add your signature first.');return false};
 function drop(i,x,y){const g=D[cur].pg[i];let s,w;if(mode==='sig'){if(!needSig())return;s=sig;w=sigPt/g.vp.width}else{s=textStamp(mode==='date'?today():text);w=17*s.ar/g.vp.width}
  const h=w*g.vp.width/s.ar/g.vp.height;put(i,s,mode,x-w/2,y-h*.75,w)}
-function put(p,s,kind,x,y,w){const g=D[cur].pg[p],st={id:uid++,p,kind,src:s.src,ar:s.ar,b:s.base,t:s.t,x,y,w:Math.min(w,1)};fit(st,g);D[cur].st.push(st);sel=st.id;stamps();flags()}
+function put(p,s,kind,x,y,w){const g=D[cur].pg[p],st={id:uid,g:uid++,p,kind,src:s.src,ar:s.ar,b:s.base,t:s.t,x,y,w:Math.min(w,1)};fit(st,g);D[cur].st.push(st);sel=st.id;stamps();flags()}
 const H=(s,g)=>s.w*g.vp.width/s.ar/g.vp.height;
 function fit(s,g){s.x=Math.max(0,Math.min(1-s.w,s.x));s.y=Math.max(0,Math.min(1-H(s,g),s.y))}
 function stamps(){document.querySelectorAll('.stamp').forEach(e=>e.remove());const d=D[cur];for(const s of d.st){const g=d.pg[s.p],e=document.createElement('div'),pos=()=>{e.style.cssText=`left:${s.x*100}%;top:${s.y*100}%;width:${s.w*100}%;aspect-ratio:${s.ar}`};
- e.className='stamp';e.dataset.id=s.id;e.tabIndex=0;e.setAttribute('role','group');e.setAttribute('aria-label',(s.kind==='sig'?'Signature':s.kind==='date'?'Date':'Text')+'. Arrow keys move it, Delete removes it.');pos();const im=new Image;im.src=s.src;im.alt='';const x=document.createElement('b'),r=document.createElement('b');x.className='x';x.textContent='×';r.className='r';r.textContent='⤡';e.append(im,x,r);
+ e.className='stamp';e.dataset.id=s.id;e.tabIndex=0;e.setAttribute('role','group');e.setAttribute('aria-label',(s.kind==='sig'?'Signature':s.kind==='date'?'Date':'Text')+'. Arrow keys move it, Delete removes it.');pos();const im=new Image;im.src=s.src;im.alt='';const x=document.createElement('b'),r=document.createElement('b'),a=document.createElement('b');x.className='x';x.textContent='×';r.className='r';r.textContent='⤡';a.className='a';a.textContent='On all pages';a.setAttribute('role','button');e.append(im,x,r);if(d.pg.length>1)e.append(a);
  const kill=()=>{d.st=d.st.filter(o=>o!==s);if(!d.st.length)d.done=false;sel=null;stamps();flags()};let q=null;
- e.onpointerdown=v=>{v.preventDefault();e.focus({preventScroll:true});sel=s.id;marks();if(v.target===x)return;e.setPointerCapture(v.pointerId);q={x:v.clientX,y:v.clientY,s:{...s},rs:v.target===r}};
+ e.onpointerdown=v=>{v.preventDefault();e.focus({preventScroll:true});sel=s.id;marks();if(v.target===x||v.target===a)return;e.setPointerCapture(v.pointerId);q={x:v.clientX,y:v.clientY,s:{...s},rs:v.target===r}};
  e.onpointermove=v=>{if(!q)return;const b=e.parentNode.getBoundingClientRect(),dx=(v.clientX-q.x)/b.width,dy=(v.clientY-q.y)/b.height;if(q.rs)s.w=Math.max(.03,Math.min(1-s.x,(1-s.y)*g.vp.height*s.ar/g.vp.width,q.s.w+dx));else{s.x=q.s.x+dx;s.y=q.s.y+dy;fit(s,g)}pos()};
  e.onpointerup=e.onpointercancel=()=>{if(q?.rs&&s.kind==='sig'){sigPt=s.w*g.vp.width;store.set('sf-size',sigPt)}q=null};
- x.onclick=v=>{v.stopPropagation();kill()};
+ x.onclick=v=>{v.stopPropagation();kill()};a.onclick=v=>{v.stopPropagation();allPages(s)};
  e.onkeydown=v=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[v.key];if(k){v.preventDefault();s.x+=k[0]*.004;s.y+=k[1]*.003;fit(s,g);pos()}else if(v.key==='Delete'||v.key==='Backspace'){v.preventDefault();kill()}};
  $('pages').children[s.p].append(e)}marks()}
+// copy one mark to every other page of this file; each copy then moves on its own
+function allPages(s){const d=D[cur],g0=d.pg[s.p],gid=uid++;let n=0;
+ d.pg.forEach((g,p)=>{if(p===s.p||d.st.some(o=>o.p===p&&o.src===s.src&&Math.abs(o.x-s.x)<.02&&Math.abs(o.y-s.y)<.02))return;const c={...s,id:uid++,g:gid,p,w:Math.min(1,s.w*g0.vp.width/g.vp.width)};fit(c,g);d.st.push(c);n++});
+ stamps();flags();say(n?'Added to '+n+(n>1?' more pages':' more page')+'. Drag any copy to move it on that page only. Undo removes all the copies.':'It is already on every page.',8000)}
 const marks=()=>document.querySelectorAll('.stamp').forEach(e=>{const on=+e.dataset.id===sel;e.classList.toggle('sel',on);e.parentNode.style.overflow=on?'visible':e.parentNode.querySelector('.sel')?'visible':''});
 const pick=m=>{mode=m;for(const[k,b]of[['sig','pSig'],['date','pDate'],['text','pText']])$(b).setAttribute('aria-pressed',k===m)};
 $('pSig').onclick=()=>{if(needSig())pick('sig')};$('pDate').onclick=()=>{pick('date');say('Tap the page to place '+today()+'.')};
 $('pText').onclick=()=>{$('txt').value=text||store.get('sf-text')||'';$('dText').showModal()};$('txtNo').onclick=()=>$('dText').close();
 $('txtOk').onclick=()=>{const t=$('txt').value.trim();if(!t)return;text=t;store.set('sf-text',t);pick('text');$('dText').close()};$('txt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('txtOk').click()}};
 $('home').onclick=()=>show(true);$('last').onclick=()=>$('pages').lastChild.scrollIntoView({block:'end'});
-$('undo').onclick=()=>{const d=D[cur];d.st.pop();if(!d.st.length)d.done=false;sel=null;stamps();flags()};
+$('undo').onclick=()=>{const d=D[cur],l=d.st.at(-1);if(l)d.st=d.st.filter(o=>(o.g??o.id)!==(l.g??l.id));if(!d.st.length)d.done=false;sel=null;stamps();flags()};
 const zm=z=>{zoom=Math.max(1,Math.min(3,z));const v=$('view'),f=v.scrollTop/v.scrollHeight;build();v.scrollTop=f*v.scrollHeight};$('in').onclick=()=>zm(zoom+.5);$('out').onclick=()=>zm(zoom-.5);
 // a file counts as saved until its marks change
 const key=d=>JSON.stringify(d.st.map(s=>[s.id,s.x,s.y,s.w])),unsaved=d=>d.st.length>0&&d.saved!==key(d);
@@ -284,8 +288,8 @@ $('next').onclick=()=>{const d=D[cur];if(!d.st.length)return say('Nothing is pla
 let sureAll=0;$('same').onclick=()=>{const d=D[cur];if(!d.st.length)return say('Place your signature on this file first, then press Same on all files.');
  const others=D.filter(o=>o!==d);if(others.some(o=>o.st.length)&&Date.now()-sureAll>4000){sureAll=Date.now();return say('Some files already have marks. Press Same on all files again to replace them with the marks from this file.',7000)}sureAll=0;
  const last=d.pg.length-1;
- for(const o of others){o.st=d.st.map(s=>{const p=last>0&&s.p===last?o.pg.length-1:Math.min(s.p,o.pg.length-1),g=o.pg[p],n={...s,id:uid++,p,w:Math.min(1,s.w*d.pg[s.p].vp.width/g.vp.width)};fit(n,g);return n});o.done=true}
- d.done=true;sel=null;marks();flags();say('Placed on '+others.length+(others.length>1?' other files':' other file')+' in the same spot. Tap a flag to check one, then press Save all.',7000)};
+ for(const o of others){o.st=d.st.map(s=>{const p=last>0&&s.p===last?o.pg.length-1:Math.min(s.p,o.pg.length-1),g=o.pg[p],n={...s,id:uid++,p,w:Math.min(1,s.w*d.pg[s.p].vp.width/g.vp.width)};fit(n,g);return n}).filter((n,i,A)=>!A.slice(0,i).some(m=>m.p===n.p&&m.src===n.src&&Math.abs(m.x-n.x)<.02&&Math.abs(m.y-n.y)<.02));o.done=true}
+ d.done=true;sel=null;marks();flags();say('Placed on '+others.length+(others.length>1?' other files':' other file')+' in the same spot. Tap a flag to check one, then press Save.',7000)};
 
 async function make(d){const pdf=await PDFLib.PDFDocument.load(d.bytes,{updateMetadata:false}),im={};for(const s of d.st){const g=d.pg[s.p],W=g.vp.width,w=s.w*W,h=w/s.ar,[x,y]=g.vp.convertToPdfPoint(s.x*W,s.y*g.vp.height+h);im[s.src]??=await pdf.embedPng(s.src);pdf.getPage(s.p).drawImage(im[s.src],{x,y,width:w,height:h,rotate:PDFLib.degrees(g.vp.rotation)})}return pdf.save()}
 async function give(filename,data,type){
