@@ -30,11 +30,16 @@
 // Word (.docx) to PDF, done on this device. This file loads only when a Word document is opened.
 window.wordToPdf=async function(file,RX){
  const box=document.createElement('div');
- box.style.cssText='position:fixed;left:-30000px;top:0;background:#fff;color:#000';
- box.innerHTML='<style>.docx-wrapper{padding:0!important;background:none!important;display:block!important}.docx-wrapper>section.docx{margin:0 0 20px!important;box-shadow:none!important}</style>';
+ box.style.cssText='position:fixed;left:-30000px;top:0;background:#fff;color:#000;font:initial;line-height:normal;letter-spacing:normal;text-align:left';
+ // keep the app's own styles (paragraph width, line spacing) out of the Word page
+ const css='.docx-wrapper p{max-width:none!important}.docx-wrapper *{box-sizing:content-box}.docx-wrapper section.docx{box-sizing:border-box}.docx-wrapper{padding:0!important;background:none!important;display:block!important}.docx-wrapper>section.docx{margin:0 0 20px!important;box-shadow:none!important}';
  document.body.append(box);
  try{
-  await docx.renderAsync(await file.arrayBuffer(),box,box,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true,useBase64URL:true});
+  const buf=await file.arrayBuffer();
+  await docx.renderAsync(buf,box,box,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true,useBase64URL:true});
+  // rendering empties the box, so the style fixes go in afterwards
+  const st=document.createElement('style');st.textContent=css;box.prepend(st);
+  await fixRtl(box,buf);
   try{await document.fonts?.ready}catch{}
   await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   const pages=[];for(const s of[...box.querySelectorAll('section.docx')])pages.push(...split(s));
@@ -44,7 +49,7 @@ window.wordToPdf=async function(file,RX){
    const w=p.offsetWidth,h=p.offsetHeight,pr=p.getBoundingClientRect(),ph=[];
    // places that look like a signature line, so the yellow "Sign here?" flags still work
    const tw=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
-   for(let n;n=tw.nextNode();){const t=(n.nodeValue||'').normalize('NFKC');if(!t.trim()||t.length>=90||!RX.test(t))continue;const rg=document.createRange();rg.selectNodeContents(n);const r=rg.getBoundingClientRect();if(!r.width)continue;const raw=n.nodeValue||'',m=raw.match(/[_.\u2026]{3,}/),lab=document.createRange();lab.setStart(n,0);lab.setEnd(n,m?m.index:raw.length);const lr=lab.getBoundingClientRect();ph.push({x:(r.left-pr.left)/pr.width,y:(r.bottom-r.height*.22-pr.top)/pr.height,r:((lr.width?lr.right:r.right)-pr.left)/pr.width,ar:/[\u0600-\u06ff]/.test(t)})}
+   for(let n;n=tw.nextNode();){const t=(n.nodeValue||'').normalize('NFKC');if(!t.trim()||t.length>=90||!RX.test(t))continue;const rg=document.createRange();rg.selectNodeContents(n);const r=rg.getBoundingClientRect();if(!r.width)continue;const raw=n.nodeValue||'',m=raw.match(/[_.\u2026]{3,}/),lab=document.createRange();lab.setStart(n,0);lab.setEnd(n,m?m.index:raw.length);const lr=lab.getBoundingClientRect();const ar=/[\u0590-\u08ff\ufb1d-\ufefc]/.test(t);ph.push({x:((ar&&lr.width?lr.left:r.left)-pr.left)/pr.width,y:(r.bottom-r.height*.22-pr.top)/pr.height,r:((lr.width?lr.right:r.right)-pr.left)/pr.width,ar})}
    hints.push(ph);
    const scale=Math.min(2,Math.sqrt(9e6/(w*h)));
    const c=await html2canvas(p,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true});
@@ -54,6 +59,18 @@ window.wordToPdf=async function(file,RX){
   return{bytes:await pdf.save(),hints};
  }finally{box.remove()}
 };
+// Right-to-left documents (Arabic, Hebrew, Persian). In Word, "left" alignment in a right-to-left paragraph
+// means the start of the line, which is the right side; the converter takes it literally. It also drops
+// Word's right-to-left table setting, so table columns come out in mirror order. A table's own left/right
+// position stays as written (as Word and LibreOffice show it); with none set, it starts on the right.
+async function fixRtl(box,buf){
+ for(const p of box.querySelectorAll('p')){if(getComputedStyle(p).direction!=='rtl')continue;const a=p.style.textAlign;p.style.textAlign=a==='right'?'end':a==='center'||a==='justify'?a:'start'}
+ let bidi=[];try{const x=await(await JSZip.loadAsync(buf)).file('word/document.xml')?.async('string');if(x){const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',d=new DOMParser().parseFromString(x,'application/xml');
+  bidi=[...d.getElementsByTagNameNS(W,'tbl')].map(t=>{const pr=[...t.children].find(c=>c.localName==='tblPr'),b=pr&&[...pr.children].find(c=>c.localName==='bidiVisual');return!!b&&!/^(0|false|off)$/i.test(b.getAttributeNS(W,'val')||b.getAttribute('w:val')||'')})}}catch{}
+ [...box.querySelectorAll('section.docx>article table')].forEach((t,i)=>{if(!bidi[i])return;const a=t.style.textAlign;t.style.direction='rtl';if(a==='center')t.style.marginLeft=t.style.marginRight='auto';else if(a!=='left'){t.style.marginLeft='auto';t.style.marginRight='0'}t.style.textAlign='start'});
+ // letter spacing makes the picture step draw letter by letter, which breaks joined Arabic letters
+ for(const e of box.querySelectorAll('[style*="letter-spacing"]'))if(/[\u0600-\u08ff\ufb50-\ufefc]/.test(e.textContent))e.style.letterSpacing='normal';
+}
 // A Word section that runs longer than one page is cut into pages between paragraphs (and between table rows).
 function split(sec){
  const H=parseFloat(getComputedStyle(sec).minHeight)||sec.offsetHeight,fits=p=>p.scrollHeight<=H+1,art=sec.querySelector(':scope>article');
