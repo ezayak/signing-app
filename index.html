@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Signing folder</title>
-<meta name="claude:search" content="A PDF signing tool. Open several PDFs, tap where the signature goes, add a date or text, then save signed copies. Pages lie on pink blotting paper with yellow sign-here flags for each file. Also: e-sign, fill and sign, signature stamp.">
+<meta name="claude:search" content="A PDF signing tool. Open several PDFs, tap where the signature goes, add a date or text, then save signed copies. Pages lie on light blue paper with yellow sign-here flags for each file. Sign one file and put the same marks on all the others in one tap. Also: e-sign, fill and sign, signature stamp, bulk signing.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ecc5be,#2b151a);--ink:light-dark(#2a0d18,#f8e3de);--wine:light-dark(#6b1230,#f0a3a0);--on:light-dark(#fff,#2b0d16);--sheet:light-dark(#fff8f5,#411f28);--flag:#ffd83a;--line:light-dark(#b98079,#7d4a52)}
+:root{color-scheme:light dark;--bg:light-dark(#d9e7f4,#16212c);--ink:light-dark(#2a0d18,#f8e3de);--wine:light-dark(#6b1230,#f0a3a0);--on:light-dark(#fff,#2b0d16);--sheet:light-dark(#f4f8fc,#22303e);--flag:#ffd83a;--line:light-dark(#8ea9c2,#4f667c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -19,11 +19,11 @@ header,footer{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right
 #start{margin:auto;width:100%;max-width:1040px;padding:24px max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:700;text-wrap:balance}
 p{margin:0 0 14px;max-width:60ch}
-.paper{background:#fff;color:#2a0d18;box-shadow:0 2px 0 #0002,0 18px 40px #4a0d2040;padding:26px 24px;transform:rotate(-1deg);position:relative}
-.paper i{display:block;height:9px;background:#eadfdc;margin-bottom:12px}
+.paper{background:#fff;color:#2a0d18;box-shadow:0 2px 0 #0002,0 18px 40px #1a3a5c40;padding:26px 24px;transform:rotate(-1deg);position:relative}
+.paper i{display:block;height:9px;background:#e3e9ef;margin-bottom:12px}
 .paper #mine{height:110px;border-bottom:2px solid #2a0d18;display:flex;align-items:end;justify-content:center;margin:26px 0 16px}
 .paper img{max-height:104px;max-width:100%;object-fit:contain}
-.paper button,.paper .btn{color:#2a0d18;border-color:#b98079}
+.paper button,.paper .btn{color:#2a0d18;border-color:#8ea9c2}
 .paper .go{background:#6b1230;color:#fff}
 .tag{position:absolute;right:-10px;top:22px;background:var(--flag);color:#2a0d18;font-weight:700;padding:8px 14px 8px 26px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -38,7 +38,7 @@ header{padding-top:10px;display:flex;gap:10px;align-items:center}
 #tools .sp{flex:1}
 #view{flex:1;overflow:auto;padding:10px 16px 40px;overscroll-behavior:contain}
 #pages{margin:0 auto;max-width:860px}
-.page{position:relative;background:#fff;margin:0 auto 20px;box-shadow:0 1px 0 #0003,0 10px 26px #4a0d2038;cursor:crosshair;overflow:hidden}
+.page{position:relative;background:#fff;margin:0 auto 20px;box-shadow:0 1px 0 #0003,0 10px 26px #1a3a5c38;cursor:crosshair;overflow:hidden}
 .page canvas{position:absolute;inset:0;width:100%;height:100%}
 .hint{position:absolute;transform:translate(-100%,-50%);min-height:32px;border:0;border-radius:0;background:var(--flag);color:#2a0d18;font-size:13px;padding:4px 20px 4px 8px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);opacity:.92;white-space:nowrap}
 .stamp{position:absolute;touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}
@@ -56,10 +56,10 @@ dialog h2{margin:0 0 12px;font-size:22px}
 input[type=text]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin-bottom:14px}
 @media(max-width:640px){#start{grid-template-columns:minmax(0,1fr);margin:0 auto}button,.btn{padding:8px 11px;font-size:15px}#view{padding-inline:8px}#tools{flex-wrap:nowrap;overflow-x:auto;padding-block:4px}#tools button{flex:none;font-size:14px}footer{gap:6px;padding-inline:10px}footer button{flex:1 1 auto;font-size:14px;padding:6px 8px}.pick img{max-width:70px}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ecc5be"></head><body><div id="app">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#d9e7f4"></head><body><div id="app">
 <section id="start">
  <div><h1>Sign a pile of PDFs in one sitting</h1>
- <p>Open the files, tap where your signature goes, and save the signed copies. Yellow flags show places that look like a signature line.</p>
+ <p>Open the files, tap where your signature goes, and save the signed copies. If every file has the same form, sign one and press <b>Same on all files</b>. Yellow flags show places that look like a signature line.</p>
  <div class="row"><label><input type="file" id="open1" accept="application/pdf,.pdf" multiple><span class="btn go">Open PDFs</span></label><button id="sample">Try a sample</button><button id="inst" hidden>Install app</button></div>
  <p class="small" style="margin-top:16px">Your PDFs and signature stay on this device. Nothing is uploaded.</p></div>
  <div class="paper"><i style="width:55%"></i><i></i><i style="width:92%"></i><i style="width:70%"></i>
@@ -70,7 +70,7 @@ input[type=text]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border
 <header hidden id="head"><div id="flags"></div><label><input type="file" id="open2" accept="application/pdf,.pdf" multiple><span class="btn">Add PDFs</span></label></header>
 <div hidden id="tools" style="padding-inline:16px"><button id="home">Change signature</button><button id="last">Last page</button><button id="undo">Undo</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><span class="sp"></span><button id="drop">Close file</button></div>
 <main id="view" hidden><div id="pages"></div></main>
-<footer hidden id="foot"><button class="pick" id="pSig" aria-pressed="true">Signature</button><button class="pick" id="pDate" aria-pressed="false">Date</button><button class="pick" id="pText" aria-pressed="false">Text</button><button class="go" id="next">Next file</button><button id="save1">Save</button><button id="saveAll">Save all</button></footer>
+<footer hidden id="foot"><button class="pick" id="pSig" aria-pressed="true">Signature</button><button class="pick" id="pDate" aria-pressed="false">Date</button><button class="pick" id="pText" aria-pressed="false">Text</button><button id="same">Same on all files</button><button class="go" id="next">Next file</button><button id="save1">Save</button><button id="saveAll">Save all</button></footer>
 </div>
 <div id="msg" role="status" hidden></div>
 <dialog id="dDraw"><h2>Draw your signature</h2><canvas id="pad" width="1500" height="600"></canvas><div class="row"><button class="go" id="padOk">Use this</button><button id="padClr">Clear</button><button id="padNo">Cancel</button></div></dialog>
@@ -213,7 +213,7 @@ async function addFiles(list){
 }
 function show(home){const w=!home&&D.length>0;$('start').hidden=w;for(const i of['head','tools','view','foot'])$(i).hidden=!w}
 function flags(){const f=$('flags');f.textContent='';D.forEach((d,i)=>{const b=document.createElement('button'),s=document.createElement('span');b.className='flag'+(i===cur?' on':'')+(d.done?' done':'');s.textContent=d.name;b.append(s);b.title=d.name;if(i===cur)b.setAttribute('aria-current','true');const g=d.done&&d.st.find(s=>s.kind==='sig');if(g){const m=new Image;m.src=g.src;m.alt='Signed';b.append(m)}b.onclick=()=>go(i);f.append(b)});f.children[cur]?.scrollIntoView({block:'nearest',inline:'nearest'});
- const n=D.filter(d=>d.st.length).length,rest=D.filter(d=>!d.done).length;$('saveAll').hidden=D.length<2;$('saveAll').textContent='Save all ('+n+')';$('saveAll').disabled=!n;$('save1').disabled=!D[cur]?.st.length;$('undo').disabled=!D[cur]?.st.length;$('next').hidden=D.length<2;$('next').textContent=rest>1||(rest===1&&D[cur]?.done)?'Next file':'Done'}
+ const n=D.filter(d=>d.st.length).length,rest=D.filter(d=>!d.done).length;$('saveAll').hidden=D.length<2;$('saveAll').textContent='Save all ('+n+')';$('saveAll').disabled=!n;$('save1').disabled=!D[cur]?.st.length;$('undo').disabled=!D[cur]?.st.length;$('next').hidden=D.length<2;$('same').hidden=D.length<2;$('same').disabled=!D[cur]?.st.length;$('next').textContent=rest>1||(rest===1&&D[cur]?.done)?'Next file':'Done'}
 function go(i){cur=i;sel=null;show();build();flags();$('view').scrollTop=0;if(D[i].sealed)say('This file already has a digital signature. Adding a picture will make that one invalid.',9000)}
 function build(){
  const d=D[cur],P=$('pages');P.textContent='';P.style.maxWidth=zoom>1?'none':'';P.style.width=zoom*100+'%';io?.disconnect();const my=++gen;
@@ -248,6 +248,13 @@ $('undo').onclick=()=>{const d=D[cur];d.st.pop();if(!d.st.length)d.done=false;se
 const zm=z=>{zoom=Math.max(1,Math.min(3,z));const v=$('view'),f=v.scrollTop/v.scrollHeight;build();v.scrollTop=f*v.scrollHeight};$('in').onclick=()=>zm(zoom+.5);$('out').onclick=()=>zm(zoom-.5);
 let sure=0;$('drop').onclick=()=>{const d=D[cur];if(d.st.length&&Date.now()-sure>4000){sure=Date.now();return say('Press Close file again to discard the signature on this file.')}sure=0;d.pdf.destroy();D.splice(cur,1);D.length?go(Math.min(cur,D.length-1)):(cur=-1,show(true))};
 $('next').onclick=()=>{const d=D[cur];if(!d.st.length)return say('Nothing is placed on this file yet. Tap the page to sign.');d.done=true;for(let k=1;k<D.length;k++){const j=(cur+k)%D.length;if(!D[j].done)return go(j)}sel=null;marks();flags();say('All files are done. Press Save all.')};
+
+// copy this file's marks to every other file: same page, same spot, same size
+let sureAll=0;$('same').onclick=()=>{const d=D[cur];if(!d.st.length)return say('Place your signature on this file first, then press Same on all files.');
+ const others=D.filter(o=>o!==d);if(others.some(o=>o.st.length)&&Date.now()-sureAll>4000){sureAll=Date.now();return say('Some files already have marks. Press Same on all files again to replace them with the marks from this file.',7000)}sureAll=0;
+ const last=d.pg.length-1;
+ for(const o of others){o.st=d.st.map(s=>{const p=last>0&&s.p===last?o.pg.length-1:Math.min(s.p,o.pg.length-1),g=o.pg[p],n={...s,id:uid++,p,w:Math.min(1,s.w*d.pg[s.p].vp.width/g.vp.width)};fit(n,g);return n});o.done=true}
+ d.done=true;sel=null;marks();flags();say('Placed on '+others.length+(others.length>1?' other files':' other file')+' in the same spot. Tap a flag to check one, then press Save all.',7000)};
 
 async function make(d){const pdf=await PDFLib.PDFDocument.load(d.bytes,{updateMetadata:false}),im={};for(const s of d.st){const g=d.pg[s.p],W=g.vp.width,w=s.w*W,h=w/s.ar,[x,y]=g.vp.convertToPdfPoint(s.x*W,s.y*g.vp.height+h);im[s.src]??=await pdf.embedPng(s.src);pdf.getPage(s.p).drawImage(im[s.src],{x,y,width:w,height:h,rotate:PDFLib.degrees(g.vp.rotation)})}return pdf.save()}
 async function give(filename,data,type){
