@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Signing folder</title>
-<meta name="claude:search" content="A PDF signing tool. Open several PDFs, tap where the signature goes, add a date or text, then save signed copies. Pages lie on light blue paper with yellow sign-here flags for each file. Sign one file and put the same marks on all the others in one tap. Also: e-sign, fill and sign, signature stamp, bulk signing.">
+<meta name="claude:search" content="A PDF signing tool. Open several PDFs or Word documents, tap where the signature goes, add a date or text, then save signed copies. Pages lie on light blue paper with yellow sign-here flags for each file. Sign one file and put the same marks on all the others in one tap. Also: e-sign, fill and sign, signature stamp, bulk signing.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
 <style>
@@ -52,6 +52,7 @@ button,.btn,.page,.hint{touch-action:manipulation;-webkit-tap-highlight-color:tr
 #pages{margin:0 auto;max-width:860px}
 .page{position:relative;background:#fff;margin:0 auto 20px;box-shadow:0 1px 0 #0003,0 10px 26px #1a3a5c38;cursor:crosshair;overflow:hidden}
 .page canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint.after{transform:translate(6px,-50%);padding:4px 8px 4px 20px;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}
 .hint{position:absolute;transform:translate(-100%,-50%);min-height:32px;border:0;border-radius:0;background:var(--flag);color:#2a0d18;font-size:13px;padding:4px 20px 4px 8px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);opacity:.92;white-space:nowrap}
 .stamp{position:absolute;touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}
 .stamp img{width:100%;height:100%;display:block;pointer-events:none}
@@ -72,7 +73,7 @@ input[type=text]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border
 <section id="start">
  <div><h1>Sign a pile of PDFs in one sitting</h1>
  <p>Open the files, tap where your signature goes, and save the signed copies. If every file has the same form, sign one and press <b>Same on all files</b>. Yellow flags show places that look like a signature line.</p>
- <div class="row"><label><input type="file" id="open1" accept="application/pdf,.pdf" multiple><span class="btn go">Open PDFs</span></label><button id="sample">Try a sample</button><button id="inst" hidden>Install app</button></div>
+ <div class="row"><label><input type="file" id="open1" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/msword,.doc" multiple><span class="btn go">Open PDF or Word</span></label><button id="sample">Try a sample</button><button id="inst" hidden>Install app</button></div>
  <p class="small" style="margin-top:16px">Your PDFs and signature stay on this device. Nothing is uploaded.</p></div>
  <div class="paper"><i style="width:55%"></i><i></i><i style="width:92%"></i><i style="width:70%"></i>
  <div id="mine"><span class="small">Your signature goes here</span></div><span class="tag" id="tag">Add yours</span>
@@ -86,7 +87,7 @@ input[type=text]{font:inherit;width:100%;min-height:44px;padding:8px 12px;border
 <footer hidden id="foot"><div class="bar"><button class="pick" id="pSig" aria-pressed="true">Signature</button><button class="pick" id="pDate" aria-pressed="false">Date</button><button class="pick" id="pText" aria-pressed="false">Text</button><button id="undo">Undo</button></div><div class="bar"><button id="same">Same on all files</button><button id="saveMenu">Save</button><button class="go" id="next">Next file</button></div></footer>
 </div>
 <div id="msg" role="status" hidden></div>
-<dialog id="dMore" class="sheet"><h2>Menu</h2><div class="list"><label><input type="file" id="open2" accept="application/pdf,.pdf" multiple><span class="btn">Add PDFs</span></label><button id="home">Change signature</button><button id="last">Go to last page</button><button id="drop">Close this file</button><button id="dropAll">Close all files</button><button id="moreNo">Cancel</button></div></dialog>
+<dialog id="dMore" class="sheet"><h2>Menu</h2><div class="list"><label><input type="file" id="open2" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/msword,.doc" multiple><span class="btn">Add PDF or Word files</span></label><button id="home">Change signature</button><button id="last">Go to last page</button><button id="drop">Close this file</button><button id="dropAll">Close all files</button><button id="moreNo">Cancel</button></div></dialog>
 <dialog id="dSave" class="sheet"><h2>Save signed files</h2><div class="list"><button id="save1">Save this file</button><button class="go" id="saveEach">Save each separately</button><button id="saveAll">Save all as ZIP</button><button id="saveNo">Cancel</button></div></dialog>
 <dialog id="dDraw"><h2>Draw your signature</h2><canvas id="pad" width="1500" height="600"></canvas><div class="row"><button class="go" id="padOk">Use this</button><button id="padClr">Clear</button><button id="padNo">Cancel</button></div></dialog>
 <dialog id="dText"><h2>Text to place</h2><input type="text" id="txt" aria-label="Text to place" placeholder="Your name or job title" autocomplete="off"><div class="row"><button class="go" id="txtOk">Then tap the page</button><button id="txtNo">Cancel</button></div></dialog>
@@ -222,20 +223,24 @@ $('forget').onclick=()=>setSig(null);
 function textStamp(t){const f='600 64px "Hanken Grotesk",system-ui,sans-serif';let c=mk(1,1),x=c.getContext('2d');x.font=f;c=mk(Math.ceil(x.measureText(t).width)+16,88);x=c.getContext('2d');x.font=f;x.fillStyle=inkCol();x.textBaseline='middle';x.textAlign='center';x.fillText(t,c.width/2,46);return{src:c.toDataURL('image/png'),ar:c.width/c.height,t}}
 const today=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()};
 
-const RX=/signature|signed by|sign here|توقيع|عيقوت|підпис|подпись/i;
+const RX=/signature|signed by|sign here|توقيع|عيقوت|підпис(?!ан)|подпись/i;
+const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',isPdf=f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf',isWord=f=>/\.docx$/i.test(f.name)||f.type===DOCX,isOldWord=f=>/\.doc$/i.test(f.name)||f.type==='application/msword';
+// the Word converter is a separate file, loaded the first time a Word document is opened
+let wordLib;const loadWord=()=>wordLib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='word.js';s.onload=ok;s.onerror=()=>{wordLib=null;s.remove();no(Object.assign(new Error('word.js'),{word:1}))};document.head.append(s)});
 async function addFiles(list){
- const fs=[...list].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!fs.length)return say('Choose PDF files.');
+ const fs=[...list].filter(f=>isPdf(f)||isWord(f)||isOldWord(f));if(!fs.length)return say('Choose PDF or Word files.');
  const bad=[],first=D.length;say('Opening '+fs.length+(fs.length>1?' files…':' file…'),60000);
  for(const f of fs){try{
-  const bytes=new Uint8Array(await f.arrayBuffer());
+  if(isOldWord(f)&&!isWord(f)){bad.push(f.name+' (old Word format: open it in Word and save as .docx or PDF)');continue}
+  let bytes,wh;if(isWord(f)){say('Turning '+f.name+' into a PDF…',120000);await loadWord();const r=await wordToPdf(f,RX);bytes=r.bytes;wh=r.hints}else bytes=new Uint8Array(await f.arrayBuffer());
   const pdf=await pdfjsLib.getDocument({data:bytes.slice(),isEvalSupported:false,useSystemFonts:true}).promise;
   await PDFLib.PDFDocument.load(bytes,{updateMetadata:false});
   const raw=new TextDecoder('latin1').decode(bytes),pg=[];
   for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i),vp=p.getViewport({scale:1}),hints=[];
    try{for(const t of(await p.getTextContent()).items)if(t.str&&t.str.length<90&&RX.test(t.str.normalize('NFKC'))){const[a,b]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);hints.push({x:a/vp.width,y:b/vp.height,r:(a+t.width)/vp.width,ar:/[\u0600-\u06ff]/.test(t.str.normalize('NFKC'))})}}catch{}
-   pg.push({p,vp,hints})}
-  D.push({name:f.name.replace(/\.pdf$/i,''),bytes,pdf,pg,st:[],done:false,sealed:/\/ByteRange\s*\[/.test(raw)});
- }catch(e){bad.push(f.name+(/password|encrypt/i.test(e?.name+e?.message)?' (locked with a password or protection)':''))}}
+   if(wh?.[i-1])hints.push(...wh[i-1]);pg.push({p,vp,hints})}
+  D.push({name:f.name.replace(/\.(pdf|docx)$/i,''),bytes,pdf,pg,st:[],done:false,sealed:/\/ByteRange\s*\[/.test(raw)});
+ }catch(e){bad.push(f.name+(/password|encrypt/i.test(e?.name+e?.message)?' (locked with a password or protection)':isWord(f)?(e?.word?' (the Word converter could not be loaded: connect to the internet once and try again)':' (this Word file could not be converted)'):''))}}
  $('msg').hidden=true;if(D.length>first)go(first);
  if(bad.length)say('Could not open: '+bad.join(', '),9000);
 }
@@ -247,7 +252,7 @@ function build(){
  const d=D[cur],P=$('pages');P.textContent='';P.style.maxWidth=zoom>1?'none':'';P.style.width=zoom*100+'%';io?.disconnect();const my=++gen;
  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);paint(e.target,my)}}),{root:$('view'),rootMargin:'600px'});
  d.pg.forEach((g,i)=>{const e=document.createElement('div');e.className='page';e.dataset.i=i;e.style.aspectRatio=g.vp.width+'/'+g.vp.height;
-  g.hints.forEach(h=>{const b=document.createElement('button');b.className='hint';b.textContent='Sign here?';b.style.cssText=`left:${Math.max(h.x*100,14)}%;top:${h.y*100}%`;b.onclick=ev=>{ev.stopPropagation();if(!needSig())return;const w=sigPt/g.vp.width;let x=h.ar?h.x-w-.01:h.r+.01;if(x+w>1||x<0)x=Math.max(0,Math.min(1-w,h.x));put(i,sig,'sig',x,h.y-w*g.vp.width/sig.ar/g.vp.height*.85,w);b.remove()};if(!d.st.some(s=>s.p===i&&Math.abs(s.y-h.y)<.12))e.append(b)});
+  g.hints.forEach(h=>{const b=document.createElement('button');const after=!h.ar&&h.x<.3;b.className='hint'+(after?' after':'');b.textContent='Sign here?';b.style.cssText=`left:${after?h.r*100:Math.max(h.x*100,14)}%;top:${h.y*100}%`;b.onclick=ev=>{ev.stopPropagation();if(!needSig())return;const w=sigPt/g.vp.width;let x=h.ar?h.x-w-.01:h.r+.01;if(x+w>1||x<0)x=Math.max(0,Math.min(1-w,h.x));put(i,sig,'sig',x,h.y-w*g.vp.width/sig.ar/g.vp.height*.85,w);b.remove()};if(!d.st.some(s=>s.p===i&&Math.abs(s.y-h.y)<.12))e.append(b)});
   e.onclick=ev=>{if(ev.target.closest('.stamp'))return;if(sel){sel=null;marks();return}const r=e.getBoundingClientRect();drop(i,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height)};
   P.append(e);io.observe(e)});stamps()}
 async function paint(e,my){const g=D[cur].pg[e.dataset.i],s=Math.min(e.clientWidth/g.vp.width*Math.min(devicePixelRatio||1,2),Math.sqrt(12e6/(g.vp.width*g.vp.height))),v=g.p.getViewport({scale:s}),c=mk(Math.round(v.width),Math.round(v.height));try{await g.p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(my===gen)e.prepend(c)}catch{if(my===gen)say('Page '+(+e.dataset.i+1)+' could not be drawn.')}}
@@ -324,7 +329,7 @@ if(document.querySelector('link[rel=manifest]')&&'serviceWorker'in navigator){
  let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});addEventListener('appinstalled',()=>$('inst').hidden=true);
  $('inst').onclick=async()=>{ask?.prompt();await ask?.userChoice;$('inst').hidden=true};
  navigator.serviceWorker.register('sw.js').catch(()=>{});
- if(new URLSearchParams(location.search).has('shared')){history.replaceState(null,'','./');(async()=>{const c=await caches.open('sf-shared'),F=[];for(const k of await c.keys()){const q=await c.match(k),bl=await q.blob(),n=decodeURIComponent(q.headers.get('x-name'));await c.delete(k);if(bl.type.startsWith('image/')){const u=URL.createObjectURL(bl);try{const s=clean(await loadImg(u));if(s){await setSig(s);show(true);say('Signature added from the picture you sent.')}else say('No signature found in that picture.')}finally{URL.revokeObjectURL(u)}}else F.push(new File([bl],n,{type:'application/pdf'}))}if(F.length)addFiles(F)})().catch(()=>say('The shared file could not be opened. Use Open PDFs or Use a picture.'))}
+ if(new URLSearchParams(location.search).has('shared')){history.replaceState(null,'','./');(async()=>{const c=await caches.open('sf-shared'),F=[];for(const k of await c.keys()){const q=await c.match(k),bl=await q.blob(),n=decodeURIComponent(q.headers.get('x-name'));await c.delete(k);if(bl.type.startsWith('image/')){const u=URL.createObjectURL(bl);try{const s=clean(await loadImg(u));if(s){await setSig(s);show(true);say('Signature added from the picture you sent.')}else say('No signature found in that picture.')}finally{URL.revokeObjectURL(u)}}else F.push(new File([bl],n,{type:bl.type||'application/pdf'}))}if(F.length)addFiles(F)})().catch(()=>say('The shared file could not be opened. Use Open PDF or Word, or Use a picture.'))}
  window.launchQueue?.setConsumer(async p=>{if(p.files?.length)addFiles(await Promise.all(p.files.map(f=>f.getFile())))});
 }
 }</script>

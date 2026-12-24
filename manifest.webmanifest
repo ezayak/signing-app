@@ -1,7 +1,7 @@
 {
  "name": "Signing folder",
  "short_name": "Signing",
- "description": "Sign PDFs on this device",
+ "description": "Sign PDFs and Word documents on this device",
  "id": "./",
  "start_url": "./",
  "scope": "./",
@@ -51,7 +51,11 @@
       ".jpg",
       ".jpeg",
       "image/webp",
-      ".webp"
+      ".webp",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ".docx",
+      "application/msword",
+      ".doc"
      ]
     }
    ]
@@ -63,6 +67,9 @@
    "accept": {
     "application/pdf": [
      ".pdf"
+    ],
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+     ".docx"
     ]
    }
   }
